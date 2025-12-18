@@ -1,0 +1,75 @@
+services:
+  weather-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: weather-mcp
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+      - PYTHONUNBUFFERED=1
+    command: ["python", "servers/weather_server.py", "--transport", "http", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - mcp-network
+    restart: unless-stopped
+
+  calendar-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: calendar-mcp
+    ports:
+      - "8001:8001"
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: ["python", "servers/calendar_server.py", "--transport", "http", "--port", "8001"]
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - mcp-network
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-admin}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678}
+      - GENERIC_TIMEZONE=${TIMEZONE:-America/New_York}
+      - TZ=${TIMEZONE:-America/New_York}
+      - MCP_OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-workflow.json:/home/node/workflow.json:ro
+    depends_on:
+      weather-mcp:
+        condition: service_healthy
+      calendar-mcp:
+        condition: service_healthy
+    networks:
+      - mcp-network
+    restart: unless-stopped
+
+networks:
+  mcp-network:
+    driver: bridge
+
+volumes:
+  n8n_data:
+    driver: local
