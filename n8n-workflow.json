@@ -1,0 +1,435 @@
+{
+  "name": "Morning Briefing AI Agent with MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "city",
+              "name": "city",
+              "value": "Tampa",
+              "type": "string"
+            },
+            {
+              "id": "date",
+              "name": "date",
+              "value": "={{ $now.format('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3d05450c-f78a-4501-bf3c-9e7b4a62eb69",
+      "name": "Set User Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a morning briefing for today ({{ $json.date }}) in {{ $json.city }}.\n\nYour tasks:\n1. First, check the weather forecast for {{ $json.city }}\n2. Then, check today's calendar events\n3. Identify any outdoor events that might be affected by weather\n4. Provide personalized recommendations\n\nFormat your response as a friendly morning briefing with:\n- Weather summary and what to wear\n- Today's schedule overview\n- Any weather-related concerns for outdoor events\n- Top 3 actionable recommendations for the day",
+        "options": {
+          "systemMessage": "You are a helpful morning planning assistant. You have access to weather and calendar tools via MCP (Model Context Protocol).\n\nYour job is to:\n1. ALWAYS use the available tools to get real data - never make assumptions\n2. Analyze the weather conditions and calendar events together\n3. Identify any conflicts between weather and outdoor activities\n4. Provide clear, actionable recommendations\n\nBe concise but thorough. If weather is bad and there are outdoor events, suggest rescheduling.\n\nIMPORTANT: You MUST call the tools to get data before responding. Do not guess or assume weather conditions."
+        }
+      },
+      "id": "4650a5f4-9751-46b9-9724-e3bb0bbf99ac",
+      "name": "Morning Briefing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1552,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "4f122b58-6cc7-40ef-831d-34f00d1fd19f",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "weather-check",
+              "leftValue": "={{ $json.output.toLowerCase() }}",
+              "rightValue": "rain",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "storm-check",
+              "leftValue": "={{ $json.output.toLowerCase() }}",
+              "rightValue": "storm",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "reschedule-check",
+              "leftValue": "={{ $json.output.toLowerCase() }}",
+              "rightValue": "reschedule",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "3e40fbfd-cc60-4d05-8806-ff57d1a37891",
+      "name": "Weather Alert Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [
+        1776,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "priority",
+              "name": "priority",
+              "value": "high",
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "name": "subject",
+              "value": "=⚠️ Weather Alert: Morning Briefing - {{ $now.format('MMM d, yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "briefing",
+              "name": "briefing",
+              "value": "={{ $('Morning Briefing Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "50364417-cd50-491d-8279-9f371926fe0c",
+      "name": "High Priority Format",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "priority",
+              "name": "priority",
+              "value": "normal",
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "name": "subject",
+              "value": "=☀️ Morning Briefing - {{ $now.format('MMM d, yyyy') }}",
+              "type": "string"
+            },
+            {
+              "id": "briefing",
+              "name": "briefing",
+              "value": "={{ $('Morning Briefing Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "92776bad-5e83-45b7-99cc-39aec4bba34a",
+      "name": "Normal Priority Format",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.briefing }}",
+        "options": {}
+      },
+      "id": "42b510e1-18ae-457a-a1ac-84f9c52b3669",
+      "name": "Send High Priority Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2224,
+        560
+      ],
+      "webhookId": "171cb858-6410-45c8-88e2-cf90622f7b71"
+    },
+    {
+      "parameters": {
+        "content": "## Morning Briefing AI Agent with MCP\n\n### What this workflow does:\n1. **Triggers daily**\n2. **Calls AI Agent** which uses MCP tools to:\n   - Get weather forecast\n   - Check calendar events\n   - Identify weather-impacted activities\n3. **Checks for weather alerts** (rain, storms, rescheduling needs)\n4. **Sends email** with appropriate priority\n\n### Setup Required:\n1. Replace `API Key` within \"Open AI Chat Model\" with your OpenAI credentials\n2. Replace `Credentials to connect with`, `From Email`, and `To Email` within \"Send High Priority Email\" with your email credentials\n3. Update MCP server URLs if not using Docker Compose defaults\n\n### MCP Server URLs:\n- Weather: `http://weather-mcp:8000/mcp`\n- Calendar: `http://calendar-mcp:8001/mcp`\n\n(Adjust these if running servers locally or on different hosts)",
+        "height": 672,
+        "width": 416
+      },
+      "id": "49272e25-b0bf-4aa3-89c5-9a2cb28d54ea",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        656,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://weather-mcp:8000/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1856,
+        880
+      ],
+      "id": "d87fe28a-3b5c-4fdf-bc8b-bb1e8401de25",
+      "name": "Weather MCP Tools"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://calendar-mcp:8001/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        880
+      ],
+      "id": "4fd5752f-94cf-4c96-89e9-2d9fb021dcfe",
+      "name": "Calendar MCP Tools"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "cc44eeca-d844-4515-9918-223cf4d2db2d",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.briefing }}",
+        "options": {}
+      },
+      "id": "2f76267e-332d-43cd-b984-7f61ceb4a205",
+      "name": "Send Normal Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2224,
+        752
+      ],
+      "webhookId": "0d2fe31d-a972-41c0-ad1c-ae38d75bd32b"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Set User Context": {
+      "main": [
+        [
+          {
+            "node": "Morning Briefing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Morning Briefing Agent": {
+      "main": [
+        [
+          {
+            "node": "Weather Alert Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Morning Briefing Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather Alert Check": {
+      "main": [
+        [
+          {
+            "node": "High Priority Format",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal Priority Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Priority Format": {
+      "main": [
+        [
+          {
+            "node": "Send High Priority Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normal Priority Format": {
+      "main": [
+        [
+          {
+            "node": "Send Normal Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar MCP Tools": {
+      "ai_tool": [
+        [
+          {
+            "node": "Morning Briefing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weather MCP Tools": {
+      "ai_tool": [
+        [
+          {
+            "node": "Morning Briefing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set User Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6e6ee195-a730-4c61-a1c8-d7338af1641e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c052742c4c69eac4849bb82e636ca0f16202b36ab14d88d8da25ec8d66d37c73"
+  },
+  "id": "Ti26yaOrNJpd5E3i",
+  "tags": [
+    {
+      "updatedAt": "2025-12-15T21:25:17.483Z",
+      "createdAt": "2025-12-15T21:25:17.483Z",
+      "id": "Ay2t7ninImUxrg4m",
+      "name": "Calendar"
+    },
+    {
+      "updatedAt": "2025-12-15T21:25:17.504Z",
+      "createdAt": "2025-12-15T21:25:17.504Z",
+      "id": "Kes7u8zyJHvP1jib",
+      "name": "AI Agent"
+    },
+    {
+      "updatedAt": "2025-12-15T21:25:17.477Z",
+      "createdAt": "2025-12-15T21:25:17.477Z",
+      "id": "Ze5M7cAO9T9LAQEt",
+      "name": "Weather"
+    },
+    {
+      "updatedAt": "2025-12-15T21:25:17.470Z",
+      "createdAt": "2025-12-15T21:25:17.470Z",
+      "id": "nQ7ZK9bLErhpcdvb",
+      "name": "MCP"
+    }
+  ]
+}

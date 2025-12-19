@@ -1,18 +1,33 @@
+# Dockerfile.mcp
+# Multi-purpose Dockerfile for MCP servers (Weather and Calendar)
+
 FROM python:3.11-slim
 
+# Set working directory
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
 
+# Copy requirements and install Python dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Copy server code
 COPY servers/ ./servers/
 
+# Set environment variables
 ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Default port (can be overridden)
 EXPOSE 8000
 
+# Health check - HTTP transport provides /health endpoint
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -sf http://localhost:8000/health || exit 1
+    CMD curl -sf http://localhost:${PORT:-8000}/health || exit 1
 
+# Default command (overridden in docker-compose)
 CMD ["python", "servers/weather_server.py", "--transport", "http"]

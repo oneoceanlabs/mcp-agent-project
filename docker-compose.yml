@@ -1,4 +1,7 @@
 services:
+  # ============================================
+  # Weather MCP Server
+  # ============================================
   weather-mcp:
     build:
       context: .
@@ -20,6 +23,9 @@ services:
       - mcp-network
     restart: unless-stopped
 
+  # ============================================
+  # Calendar MCP Server
+  # ============================================
   calendar-mcp:
     build:
       context: .
@@ -40,22 +46,31 @@ services:
       - mcp-network
     restart: unless-stopped
 
+  # ============================================
+  # n8n Workflow Automation
+  # ============================================
   n8n:
     image: n8nio/n8n:latest
     container_name: n8n
     ports:
       - "5678:5678"
     environment:
+      # Required for MCP community nodes to work as AI Agent tools
       - N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE=true
+      # Basic n8n configuration
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
       - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-admin}
+      # Webhook URL for external access
       - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678}
+      # Timezone
       - GENERIC_TIMEZONE=${TIMEZONE:-America/New_York}
       - TZ=${TIMEZONE:-America/New_York}
+      # MCP server environment variables (passed to MCP nodes)
       - MCP_OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
     volumes:
       - n8n_data:/home/node/.n8n
+      # Mount workflow file for easy import
       - ./n8n-workflow.json:/home/node/workflow.json:ro
     depends_on:
       weather-mcp:

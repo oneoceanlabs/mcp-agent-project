@@ -1,4 +1,14 @@
+# FastMCP - standalone package with full SSE/HTTP support
 fastmcp>=2.0.0
+
+# HTTP client for API calls
 httpx>=0.25.0
+
+# Environment variable loading
 python-dotenv>=1.0.0
+
+# ASGI server for production
 uvicorn>=0.24.0
+
+# Starlette for SSE transport (included with mcp but explicit for clarity)
+starlette>=0.32.0

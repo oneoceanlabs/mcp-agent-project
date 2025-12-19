@@ -1,10 +1,16 @@
-# servers/calendar_server.py
 """
 Calendar MCP Server - Exposes calendar tools to LLMs via MCP.
 
-#Usage:
-#    Development:  fastmcp dev servers/calendar_server.py
-#    Production:   python servers/calendar_server.py --transport http --port 8001
+This server provides calendar management tools that can be called by AI agents
+through the Model Context Protocol.
+
+Usage:
+    Development (stdio):  python servers/calendar_server.py
+    Production (SSE):     python servers/calendar_server.py --transport sse
+    Production (HTTP):    python servers/calendar_server.py --transport http
+
+Note: This uses mock data for demonstration. In production, integrate with
+Google Calendar API, Microsoft Graph API, or your calendar provider.
 """
 
 import os
@@ -457,7 +463,7 @@ async def get_free_slots(date: str, duration_minutes: int = 60) -> dict[str, Any
 # Resources for automatic context injection
 @mcp.resource("calendar://today")
 def todays_schedule() -> str:
-    """Today's calendar schedule (auto-injected into LLM context.)."""
+    """Today's calendar schedule (auto-injected into LLM context)."""
     today = datetime.now().strftime("%Y-%m-%d")
     events = MOCK_EVENTS.get(today, [])
     
