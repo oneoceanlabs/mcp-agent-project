@@ -1,4 +1,18 @@
-# servers/weather_server.py
+"""
+Weather MCP Server - Exposes weather tools to LLMs via MCP.
+
+This server provides weather forecasting tools that can be called by AI agents
+through the Model Context Protocol.
+
+Usage:
+    Development (stdio):  python servers/weather_server.py
+    Production (SSE):     python servers/weather_server.py --transport sse
+    Production (HTTP):    python servers/weather_server.py --transport http
+    
+Environment Variables:
+    OPENWEATHER_API_KEY: Your OpenWeatherMap API key (required)
+"""
+
 import os
 import sys
 from typing import Any
